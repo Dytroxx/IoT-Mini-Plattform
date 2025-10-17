@@ -1,0 +1,67 @@
+services:
+  broker:
+    image: eclipse-mosquitto:2
+    container_name: iot-broker
+    ports: ["1883:1883", "9001:9001"]
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  db:
+    image: postgres:16
+    container_name: iot-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-iot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-iot}
+      POSTGRES_DB: ${POSTGRES_DB:-iot-db}
+    ports: ["5432:5432"]
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+
+  api:
+    build: ./api
+    container_name: iot-api
+    environment:
+      DATABASE_URL: postgresql+psycopg://iot:iot@db:5432/iot-db
+      MQTT_BROKER: broker
+      MQTT_PORT: 1883
+    depends_on: [db, broker]
+    ports: ["8000:8000"]
+
+  ingest:
+    build: ./ingest
+    container_name: iot-ingest
+    environment:
+      API_BASE: http://api:8000
+      MQTT_BROKER: broker
+      MQTT_PORT: 1883
+    depends_on: [api, broker]
+
+  gateway:
+    build: ./gateway
+    container_name: iot-gateway
+    environment:
+      API_BASE: http://api:8000
+      MQTT_BROKER: broker
+      MQTT_PORT: 1883
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+    depends_on: [api, broker]
+    ports: ["8081:8080"]
+
+  simulator:
+    build: ./simulator
+    container_name: iot-simulator
+    environment:
+      DEVICE_ID: sim-001
+      MQTT_BROKER: broker
+      MQTT_PORT: 1883
+    depends_on: [broker]
+
+  web:
+    build: ./web
+    container_name: iot-web
+    depends_on: [api, gateway]
+    ports: ["5173:5173"]
+
+volumes:
+  dbdata:
