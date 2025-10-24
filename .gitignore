@@ -187,3 +187,30 @@ lerna-debug.log*
 # Docker volumes data (if mapped locally)
 /dbdata/
 /data/
+
+# Machine Learning Models
+*.pkl
+*.pickle
+*.joblib
+*.h5
+*.hdf5
+*.pt
+*.pth
+*.ckpt
+*.pb
+*.onnx
+anomaly-detector/models/
+*.model
+*.weights
+
+# ML Training artifacts
+*.tfrecord
+*.npy
+*.npz
+checkpoints/
+tensorboard/
+wandb/
+
+# Jupyter Notebooks (if added later)
+.ipynb_checkpoints/
+*.ipynb
